@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Usuarios, grupos y permisos — Windows &amp; Linux</title>
+<style>
+  :root{
+    --bg: #eef1f0;
+    --paper: #ffffff;
+    --ink: #1b2430;
+    --ink-soft: #4c5866;
+    --line: #d7dcdb;
+    --win: #2f6fed;
+    --win-dim: #e7edfd;
+    --lin: #d98324;
+    --lin-dim: #fbead4;
+    --ok: #1c8a54;
+    --ok-dim: #e3f5ea;
+    --err: #c23b3b;
+    --err-dim: #fbe6e6;
+    --mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  }
+  *{ box-sizing: border-box; }
+  html{ scroll-behavior: smooth; }
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--sans); line-height:1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,h2,h3{ font-family:var(--mono); letter-spacing:-0.01em; margin:0 0 .4em; }
+  h1{ font-size:clamp(1.7rem, 4vw, 2.6rem); }
+  h2{ font-size:1.5rem; }
+  h3{ font-size:1.05rem; }
+  p{ margin:.4em 0 1em; color:var(--ink-soft); max-width:70ch; }
+  code, .code{ font-family:var(--mono); background:#eef0ee; padding:.1em .4em; border-radius:4px; font-size:.92em; }
+
+  /* top progress rail */
+  nav.rail{
+    position:sticky; top:0; z-index:50;
+    background:rgba(238,241,240,.92); backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+    display:flex; gap:0; overflow-x:auto;
+    padding:0 1rem;
+  }
+  nav.rail a{
+    font-family:var(--mono); font-size:.72rem; text-transform:uppercase; letter-spacing:.06em;
+    color:var(--ink-soft); text-decoration:none; white-space:nowrap;
+    padding:.9rem .8rem; border-bottom:2px solid transparent;
+  }
+  nav.rail a span{ color:var(--ink); font-weight:600; margin-right:.35em; }
+  nav.rail a:hover{ border-bottom-color: var(--ink-soft); }
+
+  header.hero{
+    padding:4.5rem 1.5rem 3rem; max-width:920px; margin:0 auto;
+  }
+  .eyebrow{
+    font-family:var(--mono); font-size:.78rem; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--ink-soft); display:flex; align-items:center; gap:.6rem; margin-bottom:1rem;
+  }
+  .eyebrow .dot{ width:8px; height:8px; border-radius:50%; background:var(--win); box-shadow: 12px 0 0 var(--lin); }
+  header.hero p.lead{ font-size:1.1rem; max-width:60ch; }
+
+  .split-tag{ display:inline-flex; border-radius:6px; overflow:hidden; font-family:var(--mono); font-size:.78rem; font-weight:600; }
+  .split-tag span{ padding:.25rem .6rem; }
+  .split-tag .w{ background:var(--win); color:#fff; }
+  .split-tag .l{ background:var(--lin); color:#241601; }
+
+  .name-box{
+    display:flex; align-items:center; gap:.7rem; background:var(--paper); border:1px solid var(--line);
+    border-radius:9px; padding:.7rem 1rem; margin-bottom:1.6rem; max-width:440px;
+  }
+  .name-box label{ font-family:var(--mono); font-size:.76rem; color:var(--ink-soft); white-space:nowrap; }
+  .name-box input{
+    flex:1; border:none; border-bottom:1px solid var(--line); background:transparent; padding:.3rem .1rem;
+    font-family:var(--sans); font-size:.95rem; color:var(--ink); outline:none;
+  }
+  .name-box input:focus{ border-bottom-color:var(--ink); }
+
+  /* calificación */
+  .score-list{ display:flex; flex-direction:column; gap:.55rem; margin:1.4rem 0; }
+  .score-row{
+    display:flex; justify-content:space-between; align-items:center; background:var(--paper);
+    border:1px solid var(--line); border-radius:8px; padding:.65rem .9rem; font-size:.9rem;
+  }
+  .score-row .pts{ font-family:var(--mono); font-weight:700; color:var(--ink); }
+  .score-total{
+    display:flex; justify-content:space-between; align-items:center; background:#1b2430; color:#fff;
+    border-radius:9px; padding:.9rem 1.1rem; margin-top:.3rem; font-family:var(--mono); font-size:1.05rem; font-weight:700;
+  }
+  .score-warn{ font-family:var(--mono); font-size:.8rem; color:var(--err); margin-top:.6rem; min-height:1.2em; }
+
+  section{ max-width:920px; margin:0 auto; padding:3.2rem 1.5rem; }
+  section.wide{ max-width:1180px; }
+  section + section{ border-top:1px solid var(--line); }
+  .section-head{ display:flex; align-items:baseline; gap:.8rem; margin-bottom:1.6rem; }
+  .section-num{ font-family:var(--mono); color:var(--ink-soft); font-size:1rem; }
+
+  /* definitions */
+  .def-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(230px,1fr)); gap:1rem; margin-top:1.4rem; }
+  .def-card{ background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:1.2rem 1.3rem; }
+  .def-card h3{ display:flex; align-items:center; gap:.5rem; }
+  .def-card .mark{ font-family:var(--mono); font-size:.75rem; color:var(--ink-soft); border:1px solid var(--line); border-radius:4px; padding:0 .35rem; }
+
+  /* command reference tables */
+  .ref-wrap{ display:grid; grid-template-columns:1fr 1fr; gap:1.2rem; margin-top:1.4rem; }
+  @media (max-width:720px){ .ref-wrap{ grid-template-columns:1fr; } }
+  .ref-panel{ background:var(--paper); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .ref-panel .bar{ font-family:var(--mono); font-size:.8rem; font-weight:700; padding:.6rem 1rem; color:#fff; }
+  .ref-panel.win .bar{ background:var(--win); }
+  .ref-panel.lin .bar{ background:var(--lin); color:#241601; }
+  table.ref{ width:100%; border-collapse:collapse; font-size:.88rem; }
+  table.ref td{ padding:.55rem 1rem; border-top:1px solid var(--line); vertical-align:top; }
+  table.ref td:first-child{ color:var(--ink-soft); width:42%; }
+  table.ref td code{ background:transparent; padding:0; }
+
+  /* fill-in table */
+  .fill-table-wrap{ overflow-x:auto; margin-top:1.4rem; }
+  table.fill{ width:100%; border-collapse:collapse; background:var(--paper); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  table.fill th{ font-family:var(--mono); font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; text-align:left; padding:.7rem 1rem; background:#f6f7f6; border-bottom:1px solid var(--line); }
+  table.fill td{ padding:.6rem .8rem; border-bottom:1px solid var(--line); font-size:.9rem; }
+  table.fill input{
+    width:100%; font-family:var(--mono); font-size:.87rem; padding:.4rem .5rem;
+    border:1px solid var(--line); border-radius:6px; background:#fbfbfa; color:var(--ink);
+  }
+  table.fill input.ok{ border-color:var(--ok); background:var(--ok-dim); }
+  table.fill input.bad{ border-color:var(--err); background:var(--err-dim); }
+  table.fill td.fixed{ font-family:var(--mono); color:var(--ink); }
+
+  .btn{
+    font-family:var(--mono); font-size:.82rem; font-weight:600; letter-spacing:.02em;
+    border:none; border-radius:7px; padding:.6rem 1.1rem; cursor:pointer;
+    background:var(--ink); color:#fff;
+  }
+  .btn:hover{ opacity:.88; }
+  .btn.ghost{ background:transparent; color:var(--ink); border:1px solid var(--line); }
+  .btn-row{ display:flex; gap:.7rem; margin-top:1rem; flex-wrap:wrap; align-items:center; }
+  .fill-feedback{ font-family:var(--mono); font-size:.82rem; color:var(--ink-soft); }
+
+  /* checklist + terminal exercise layout */
+  .os-columns{ display:grid; grid-template-columns:1fr 1fr; gap:1.6rem; margin-top:1.6rem; }
+  @media (max-width:860px){ .os-columns{ grid-template-columns:1fr; } }
+  .os-block{ display:flex; flex-direction:column; gap:1rem; }
+  .os-title{ display:flex; align-items:center; gap:.6rem; font-family:var(--mono); font-weight:700; }
+  .os-title .chip{ font-size:.68rem; text-transform:uppercase; letter-spacing:.05em; padding:.2rem .5rem; border-radius:4px; color:#fff; }
+  .os-block.win .chip{ background:var(--win); }
+  .os-block.lin .chip{ background:var(--lin); color:#241601; }
+
+  ol.checklist{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.5rem; }
+  ol.checklist li{
+    display:flex; gap:.7rem; align-items:flex-start; padding:.6rem .8rem; border-radius:8px;
+    background:var(--paper); border:1px solid var(--line); font-size:.88rem; color:var(--ink-soft);
+    transition:background .2s, border-color .2s, color .2s;
+  }
+  ol.checklist li .num{ font-family:var(--mono); font-weight:700; color:var(--ink-soft); flex:none; }
+  ol.checklist li.active{ border-color:var(--ink); color:var(--ink); }
+  ol.checklist li.done{ background:var(--ok-dim); border-color:var(--ok); color:#0e4b2d; }
+  ol.checklist li.done .num::after{ content:" ✓"; }
+  ol.checklist li.pending{ opacity:.45; }
+
+  /* terminal */
+  .terminal{
+    background:#14161a; border-radius:10px; overflow:hidden; box-shadow:0 10px 30px -14px rgba(0,0,0,.4);
+    display:flex; flex-direction:column; height:340px;
+  }
+  .terminal .chrome{
+    display:flex; align-items:center; gap:.4rem; padding:.55rem .8rem; background:#1d2026; flex:none;
+  }
+  .terminal .chrome .dot{ width:10px; height:10px; border-radius:50%; }
+  .terminal .chrome .dot:nth-child(1){ background:#ff5f57; }
+  .terminal .chrome .dot:nth-child(2){ background:#febc2e; }
+  .terminal .chrome .dot:nth-child(3){ background:#28c840; }
+  .terminal .chrome .label{ margin-left:.5rem; font-family:var(--mono); font-size:.72rem; color:#8b93a1; }
+  .terminal .screen{
+    flex:1; overflow-y:auto; padding:.8rem .9rem; font-family:var(--mono); font-size:.83rem; color:#d9e0e8;
+    white-space:pre-wrap; word-break:break-word;
+  }
+  .terminal .screen .line.cmd{ color:#ffffff; }
+  .terminal .screen .line.err{ color:#ff8a80; }
+  .terminal .screen .line.ok{ color:#7ee2a8; }
+  .terminal .inputline{ display:flex; align-items:center; padding:.5rem .9rem; background:#0f1114; flex:none; gap:.4rem; }
+  .terminal .prompt{ font-family:var(--mono); font-size:.83rem; color:#7ee2a8; white-space:nowrap; }
+  .os-block.win .terminal .prompt{ color:#89b4ff; }
+  .terminal input.cmdinput{
+    flex:1; background:transparent; border:none; outline:none; color:#fff; font-family:var(--mono); font-size:.83rem;
+  }
+  .terminal .runbtn{ font-family:var(--mono); font-size:.72rem; color:#8b93a1; background:none; border:1px solid #2a2e35; border-radius:5px; padding:.25rem .5rem; cursor:pointer; }
+  .terminal .runbtn:hover{ color:#fff; border-color:#4a4f58; }
+
+  .task-note{ font-size:.82rem; background:var(--paper); border:1px dashed var(--line); border-radius:8px; padding:.7rem .9rem; color:var(--ink-soft); }
+
+  /* work ticket card (caso práctico) */
+  .ticket{ background:var(--paper); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin:1.2rem 0 2rem; }
+  .ticket .ticket-bar{ display:flex; justify-content:space-between; align-items:center; background:#1b2430; color:#fff; padding:.6rem 1.1rem; font-family:var(--mono); font-size:.76rem; }
+  .ticket .ticket-bar .tag{ background:#c23b3b; padding:.15rem .5rem; border-radius:4px; font-weight:700; letter-spacing:.03em; }
+  .ticket .ticket-body{ padding:1.2rem 1.3rem; }
+  .ticket dl{ display:grid; grid-template-columns:150px 1fr; gap:.35rem .8rem; font-size:.85rem; margin:0 0 1rem; }
+  .ticket dt{ font-family:var(--mono); color:var(--ink-soft); }
+  .ticket dd{ margin:0; }
+  .ticket .desc{ border-top:1px dashed var(--line); padding-top:.9rem; font-size:.94rem; color:var(--ink); }
+
+  details.hint{ margin-top:1.6rem; background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:.3rem 1rem; }
+  details.hint summary{ cursor:pointer; font-family:var(--mono); font-size:.8rem; padding:.6rem 0; color:var(--ink-soft); }
+  details.hint .hint-body{ padding:0 0 1rem; font-size:.88rem; }
+  details.hint code{ display:block; margin:.25rem 0; }
+
+  footer{ padding:2.5rem 1.5rem 4rem; text-align:center; color:var(--ink-soft); font-size:.85rem; }
+
+  ::selection{ background:var(--win); color:#fff; }
+</style>
+</head>
+<body>
+
+<nav class="rail">
+  <a href="#definiciones"><span>01</span>Definiciones</a>
+  <a href="#comandos"><span>02</span>Comandos</a>
+  <a href="#tabla"><span>03</span>Tabla</a>
+  <a href="#permisos"><span>04</span>Permisos</a>
+  <a href="#ejercicios"><span>05</span>Simulador de terminal</a>
+  <a href="#caso"><span>06</span>Caso práctico</a>
+  <a href="#instalar"><span>07</span>Permiso de instalar</a>
+  <a href="#calificacion"><span>08</span>Calificación</a>
+</nav>
+
+<header class="hero">
+  <div class="name-box">
+    <label for="studentName">Nombre y apellido:</label>
+    <input type="text" id="studentName" placeholder="Escribí tu nombre acá" autocomplete="off">
+  </div>
+  <div class="eyebrow"><span class="dot"></span>Sistemas Operativos · Usuarios, grupos y permisos</div>
+  <h1>Un mismo usuario,<br>dos terminales distintas.</h1>
+  <p class="lead">Vamos a crear un usuario, meterlo en un grupo y darle permisos — primero en Windows, después en Linux. Los comandos cambian de nombre, pero la idea de fondo es siempre la misma.</p>
+  <div class="split-tag"><span class="w">windows · cmd</span><span class="l">linux · bash</span></div>
+</header>
+
+<section id="definiciones">
+  <div class="section-head"><span class="section-num">01</span><h2>Antes de escribir nada</h2></div>
+  <p>Tres ideas que van a aparecer todo el tiempo, en cualquier sistema operativo:</p>
+  <div class="def-grid">
+    <div class="def-card">
+      <h3>Usuario <span class="mark">quién</span></h3>
+      <p style="margin-bottom:0">La cuenta con la que alguien entra al sistema. Cada archivo y proceso "pertenece" a un usuario.</p>
+    </div>
+    <div class="def-card">
+      <h3>Grupo <span class="mark">para varios</span></h3>
+      <p style="margin-bottom:0">Un conjunto de usuarios. En vez de dar permiso uno por uno, se le da permiso al grupo entero.</p>
+    </div>
+    <div class="def-card">
+      <h3>Permiso <span class="mark">qué puede hacer</span></h3>
+      <p style="margin-bottom:0">Lo que un usuario o grupo puede hacer con un archivo: leerlo, escribirlo o ejecutarlo.</p>
+    </div>
+  </div>
+</section>
+
+<section id="comandos" class="wide">
+  <div class="section-head"><span class="section-num">02</span><h2>Comandos de referencia</h2></div>
+  <p>Guardá esto a mano — lo vas a usar en la terminal simulada más abajo.</p>
+  <div class="ref-wrap">
+    <div class="ref-panel win">
+      <div class="bar">WINDOWS · CMD</div>
+      <table class="ref">
+        <tr><td>Ver usuario actual</td><td><code>whoami</code></td></tr>
+        <tr><td>Crear usuario</td><td><code>net user alumno clave123 /add</code></td></tr>
+        <tr><td>Eliminar usuario</td><td><code>net user alumno /delete</code></td></tr>
+        <tr><td>Crear grupo</td><td><code>net localgroup clase /add</code></td></tr>
+        <tr><td>Agregar usuario a grupo</td><td><code>net localgroup clase alumno /add</code></td></tr>
+        <tr><td>Ver miembros de un grupo</td><td><code>net localgroup clase</code></td></tr>
+        <tr><td>Ver permisos de un archivo</td><td><code>icacls notas.txt</code></td></tr>
+        <tr><td>Dar permiso de solo lectura</td><td><code>icacls notas.txt /grant docente:R</code></td></tr>
+        <tr><td>Dar permiso de lectura y escritura</td><td><code>icacls notas.txt /grant docente:(R,W)</code></td></tr>
+        <tr><td>Dar permiso total (control total)</td><td><code>icacls notas.txt /grant docente:F</code></td></tr>
+      </table>
+    </div>
+    <div class="ref-panel lin">
+      <div class="bar">LINUX · BASH</div>
+      <table class="ref">
+        <tr><td>Ver usuario actual</td><td><code>whoami</code></td></tr>
+        <tr><td>Crear usuario</td><td><code>useradd alumno</code></td></tr>
+        <tr><td>Eliminar usuario</td><td><code>userdel alumno</code></td></tr>
+        <tr><td>Crear grupo</td><td><code>groupadd clase</code></td></tr>
+        <tr><td>Agregar usuario a grupo</td><td><code>usermod -aG clase alumno</code></td></tr>
+        <tr><td>Ver miembros de un grupo</td><td><code>getent group clase</code></td></tr>
+        <tr><td>Ver permisos de un archivo</td><td><code>ls -l notas.txt</code></td></tr>
+        <tr><td>Dar permiso de solo lectura al grupo</td><td><code>chmod g+r notas.txt</code></td></tr>
+        <tr><td>Dar permiso de lectura y escritura al grupo</td><td><code>chmod g+rw notas.txt</code></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="tabla">
+  <div class="section-head"><span class="section-num">03</span><h2>Completá la tabla</h2></div>
+  <p>Faltan algunas celdas. Escribí el comando que corresponde y apretá <strong>Verificar</strong>. Si algo está mal, se marca en rojo (pero no te decimos cuál es el correcto — probá de nuevo).</p>
+  <div class="fill-table-wrap">
+    <table class="fill" id="fillTable">
+      <tr><th>Función</th><th>Windows</th><th>Linux</th></tr>
+      <tr data-w="whoami" data-l="whoami">
+        <td class="fixed">Ver usuario actual</td>
+        <td class="fixed"><code>whoami</code></td>
+        <td><input data-ans="l" placeholder="comando linux"></td>
+      </tr>
+      <tr data-w="net user alumno clave123 /add" data-l="useradd alumno">
+        <td class="fixed">Crear usuario "alumno"</td>
+        <td><input data-ans="w" placeholder="comando windows"></td>
+        <td class="fixed"><code>useradd alumno</code></td>
+      </tr>
+      <tr data-w="net user alumno /delete" data-l="userdel alumno">
+        <td class="fixed">Eliminar usuario "alumno"</td>
+        <td class="fixed"><code>net user alumno /delete</code></td>
+        <td><input data-ans="l" placeholder="comando linux"></td>
+      </tr>
+      <tr data-w="net localgroup clase /add" data-l="groupadd clase">
+        <td class="fixed">Crear grupo "clase"</td>
+        <td><input data-ans="w" placeholder="comando windows"></td>
+        <td><input data-ans="l" placeholder="comando linux"></td>
+      </tr>
+      <tr data-w="net localgroup clase alumno /add" data-l="usermod -aG clase alumno">
+        <td class="fixed">Agregar "alumno" al grupo "clase"</td>
+        <td><input data-ans="w" placeholder="comando windows"></td>
+        <td class="fixed"><code>usermod -aG clase alumno</code></td>
+      </tr>
+      <tr data-w="net localgroup clase" data-l="getent group clase">
+        <td class="fixed">Ver miembros del grupo "clase"</td>
+        <td class="fixed"><code>net localgroup clase</code></td>
+        <td><input data-ans="l" placeholder="comando linux"></td>
+      </tr>
+      <tr data-w="icacls notas.txt" data-l="ls -l notas.txt">
+        <td class="fixed">Ver permisos de "notas.txt"</td>
+        <td><input data-ans="w" placeholder="comando windows"></td>
+        <td><input data-ans="l" placeholder="comando linux"></td>
+      </tr>
+    </table>
+  </div>
+  <div class="btn-row">
+    <button class="btn" onclick="checkFillTable()">Verificar</button>
+    <button class="btn ghost" onclick="resetFillTable()">Reintentar</button>
+    <span class="fill-feedback" id="fillFeedback"></span>
+  </div>
+</section>
+
+<section id="permisos">
+  <div class="section-head"><span class="section-num">04</span><h2>¿Y los permisos?</h2></div>
+  <p>En Windows, <code>icacls</code> muestra y cambia quién puede hacer qué sobre un archivo. La letra clave es <code>F</code> (Full control, control total).</p>
+  <p>En Linux, cada archivo tiene un dueño, un grupo y tres bloques de permiso (dueño / grupo / resto), cada uno con lectura (r), escritura (w) y ejecución (x). <code>chmod g+rw archivo</code> le da lectura y escritura al grupo del archivo.</p>
+  <p>No hace falta memorizarlo todo hoy — alcanza con entender que <strong>"dar permiso" siempre significa lo mismo</strong>: decidir qué puede hacer un usuario o grupo con un archivo puntual. Eso lo vas a practicar en el simulador de abajo, en el último paso de cada terminal.</p>
+</section>
+
+<section id="ejercicios" class="wide">
+  <div class="section-head"><span class="section-num">05</span><h2>Simulador de terminal</h2></div>
+  <p>Dos terminales de verdad (simuladas): una de Windows y una de Linux. Cada una tiene su propia lista de tareas al lado. Escribí el comando en el prompt y apretá <kbd>Enter</kbd>. Si el comando está mal escrito, la terminal te va a mostrar el error tal cual lo mostraría una terminal real — no te va a decir cuál es el comando correcto, así que fijate en el mensaje y probá de nuevo.</p>
+  <p class="task-note">Consejo: podés ir alternando — un paso en Windows, el mismo paso en Linux — o terminar toda una columna primero. Las tareas se van tildando solas cuando el comando funciona.</p>
+
+  <div class="os-columns">
+    <!-- WINDOWS -->
+    <div class="os-block win">
+      <div class="os-title"><span class="chip">Windows</span> Símbolo del sistema</div>
+      <ol class="checklist" id="checklist-win">
+        <li data-step="0" class="active"><span class="num">1.</span> Crear el usuario <code>alumno</code></li>
+        <li data-step="1" class="pending"><span class="num">2.</span> Crear el grupo <code>clase</code></li>
+        <li data-step="2" class="pending"><span class="num">3.</span> Agregar <code>alumno</code> al grupo <code>clase</code></li>
+        <li data-step="3" class="pending"><span class="num">4.</span> Verificar que <code>alumno</code> pertenece a <code>clase</code></li>
+        <li data-step="4" class="pending"><span class="num">5.</span> Eliminar el usuario <code>alumno</code></li>
+        <li data-step="5" class="pending"><span class="num">6.</span> Dar control total a <code>docente</code> sobre <code>notas.txt</code></li>
+      </ol>
+      <div class="terminal">
+        <div class="chrome"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="label">C:\Windows\System32\cmd.exe</div></div>
+        <div class="screen" id="screen-win"><div class="line">Microsoft Windows [Simulador educativo]</div><div class="line">Escribí un comando y presioná Enter.</div></div>
+        <div class="inputline">
+          <span class="prompt" id="prompt-win">C:\Users\docente&gt;</span>
+          <input class="cmdinput" id="input-win" autocomplete="off" spellcheck="false">
+          <button class="runbtn" onclick="runCommand('win')">Enter ⏎</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LINUX -->
+    <div class="os-block lin">
+      <div class="os-title"><span class="chip">Linux</span> Terminal bash</div>
+      <ol class="checklist" id="checklist-lin">
+        <li data-step="0" class="active"><span class="num">1.</span> Crear el usuario <code>alumno</code></li>
+        <li data-step="1" class="pending"><span class="num">2.</span> Crear el grupo <code>clase</code></li>
+        <li data-step="2" class="pending"><span class="num">3.</span> Agregar <code>alumno</code> al grupo <code>clase</code></li>
+        <li data-step="3" class="pending"><span class="num">4.</span> Verificar que <code>alumno</code> pertenece a <code>clase</code></li>
+        <li data-step="4" class="pending"><span class="num">5.</span> Eliminar el usuario <code>alumno</code></li>
+        <li data-step="5" class="pending"><span class="num">6.</span> Dar lectura y escritura al grupo sobre <code>notas.txt</code></li>
+      </ol>
+      <div class="terminal">
+        <div class="chrome"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="label">bash — simulador</div></div>
+        <div class="screen" id="screen-lin"><div class="line">Linux simulado (bash) — escribí un comando y presioná Enter.</div></div>
+        <div class="inputline">
+          <span class="prompt" id="prompt-lin">docente@liceo:~$</span>
+          <input class="cmdinput" id="input-lin" autocomplete="off" spellcheck="false">
+          <button class="runbtn" onclick="runCommand('lin')">Enter ⏎</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="caso" class="wide">
+  <div class="section-head"><span class="section-num">06</span><h2>Caso práctico: AgroNorte S.A.</h2></div>
+  <p>Ahora sin ayuda previa paso a paso: te llega una orden de trabajo y tenés que resolverla vos, usando lo que ya practicaste arriba.</p>
+
+  <div class="ticket">
+    <div class="ticket-bar"><span>ORDEN DE TRABAJO #A-1042</span><span class="tag">ALTA · GRUPO · PERMISO</span></div>
+    <div class="ticket-body">
+      <dl>
+        <dt>Solicitante</dt><dd>Recursos Humanos — AgroNorte S.A.</dd>
+        <dt>Empleada nueva</dt><dd><code>valentina</code> — ingresa al área de Contabilidad</dd>
+        <dt>Archivo afectado</dt><dd><code>balance.txt</code> — planilla compartida del área</dd>
+      </dl>
+      <div class="desc">
+        <strong>Descripción:</strong> "Valentina empieza el lunes en Contabilidad. Necesitamos que tenga su usuario, que quede dentro del grupo del área, y que pueda leer y escribir la planilla compartida <code>balance.txt</code> junto con el resto del equipo. Además, Héctor (otro empleado que ya tenías cargado) dejó la empresa esta semana — dale de baja su usuario."
+      </div>
+    </div>
+  </div>
+
+  <p>Resolvé la orden completando estos pasos, en el orden que quieras, en cada terminal. Si un comando está mal, la terminal te va a mostrar el error real — no te va a decir cuál era el comando correcto.</p>
+
+  <div class="os-columns">
+    <div class="os-block win">
+      <div class="os-title"><span class="chip">Windows</span> Símbolo del sistema</div>
+      <ol class="checklist" id="checklist-win2">
+        <li data-step="0" class="active"><span class="num">1.</span> Crear el usuario <code>valentina</code></li>
+        <li data-step="1" class="pending"><span class="num">2.</span> Crear el grupo <code>contabilidad</code></li>
+        <li data-step="2" class="pending"><span class="num">3.</span> Agregar <code>valentina</code> al grupo <code>contabilidad</code></li>
+        <li data-step="3" class="pending"><span class="num">4.</span> Dar permiso de lectura al grupo <code>contabilidad</code> sobre <code>balance.txt</code></li>
+        <li data-step="4" class="pending"><span class="num">5.</span> Verificar que <code>valentina</code> quedó en <code>contabilidad</code></li>
+        <li data-step="5" class="pending"><span class="num">6.</span> Dar de baja al usuario <code>hector</code></li>
+      </ol>
+      <div class="terminal">
+        <div class="chrome"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="label">C:\Windows\System32\cmd.exe</div></div>
+        <div class="screen" id="screen-win2"><div class="line">Microsoft Windows [Simulador educativo]</div><div class="line">Escribí un comando y presioná Enter.</div></div>
+        <div class="inputline">
+          <span class="prompt" id="prompt-win2">C:\Users\docente&gt;</span>
+          <input class="cmdinput" id="input-win2" autocomplete="off" spellcheck="false">
+          <button class="runbtn" onclick="runCommand('win2')">Enter ⏎</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="os-block lin">
+      <div class="os-title"><span class="chip">Linux</span> Terminal bash</div>
+      <ol class="checklist" id="checklist-lin2">
+        <li data-step="0" class="active"><span class="num">1.</span> Crear el usuario <code>valentina</code></li>
+        <li data-step="1" class="pending"><span class="num">2.</span> Crear el grupo <code>contabilidad</code></li>
+        <li data-step="2" class="pending"><span class="num">3.</span> Agregar <code>valentina</code> al grupo <code>contabilidad</code></li>
+        <li data-step="3" class="pending"><span class="num">4.</span> Dar lectura y escritura al grupo sobre <code>balance.txt</code></li>
+        <li data-step="4" class="pending"><span class="num">5.</span> Verificar que <code>valentina</code> quedó en <code>contabilidad</code></li>
+        <li data-step="5" class="pending"><span class="num">6.</span> Dar de baja al usuario <code>hector</code></li>
+      </ol>
+      <div class="terminal">
+        <div class="chrome"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="label">bash — simulador</div></div>
+        <div class="screen" id="screen-lin2"><div class="line">Linux simulado (bash) — escribí un comando y presioná Enter.</div></div>
+        <div class="inputline">
+          <span class="prompt" id="prompt-lin2">docente@liceo:~$</span>
+          <input class="cmdinput" id="input-lin2" autocomplete="off" spellcheck="false">
+          <button class="runbtn" onclick="runCommand('lin2')">Enter ⏎</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <details class="hint">
+    <summary>Necesito un empujón (no da el comando exacto, solo pistas)</summary>
+    <div class="hint-body">
+      <p style="margin:0 0 .5rem">Recordá la forma general de cada comando — los nombres puntuales (<code>valentina</code>, <code>contabilidad</code>, <code>balance.txt</code>, <code>hector</code>) los tenés que poner vos según la orden de trabajo:</p>
+      <code>Windows — alta de usuario: net user &lt;nombre&gt; &lt;clave&gt; /add</code>
+      <code>Windows — grupo: net localgroup &lt;grupo&gt; /add</code>
+      <code>Windows — agregar a grupo: net localgroup &lt;grupo&gt; &lt;usuario&gt; /add</code>
+      <code>Windows — permiso de lectura: icacls &lt;archivo&gt; /grant &lt;nombre&gt;:R</code>
+      <code>Linux — alta de usuario: useradd &lt;nombre&gt;</code>
+      <code>Linux — grupo: groupadd &lt;grupo&gt;</code>
+      <code>Linux — agregar a grupo: usermod -aG &lt;grupo&gt; &lt;usuario&gt;</code>
+      <code>Linux — permiso: chmod g+rw &lt;archivo&gt;</code>
+    </div>
+  </details>
+</section>
+
+<section id="instalar" class="wide">
+  <div class="section-head"><span class="section-num">07</span><h2>¿Quién puede instalar programas?</h2></div>
+  <p>No cualquier usuario puede instalar software. En Windows, solo los usuarios del grupo <code>Administradores</code> pueden hacerlo. En Linux, solo los usuarios del grupo <code>sudo</code> pueden usar <code>sudo apt install</code>. No es un permiso sobre un archivo puntual — es pertenecer o no a ese grupo especial.</p>
+
+  <div class="ref-wrap">
+    <div class="ref-panel win">
+      <div class="bar">WINDOWS · CMD</div>
+      <table class="ref">
+        <tr><td>Dar permiso de instalar</td><td><code>net localgroup Administradores nombre /add</code><br><span style="color:var(--ink-soft)">Suma a la persona al grupo de administradores: a partir de ahí puede instalar y desinstalar programas.</span></td></tr>
+        <tr><td>Quitar permiso de instalar</td><td><code>net localgroup Administradores nombre /delete</code><br><span style="color:var(--ink-soft)">Saca a la persona de ese grupo: deja de poder instalar o desinstalar nada.</span></td></tr>
+      </table>
+    </div>
+    <div class="ref-panel lin">
+      <div class="bar">LINUX · BASH</div>
+      <table class="ref">
+        <tr><td>Dar permiso de instalar</td><td><code>usermod -aG sudo nombre</code><br><span style="color:var(--ink-soft)">Suma a la persona al grupo sudo: a partir de ahí puede usar <code>sudo apt install</code>.</span></td></tr>
+        <tr><td>Quitar permiso de instalar</td><td><code>deluser nombre sudo</code><br><span style="color:var(--ink-soft)">Saca a la persona del grupo sudo: <code>sudo apt install</code> le va a dar error de permisos.</span></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-bar"><span>ORDEN DE TRABAJO #A-1077</span><span class="tag">SOPORTE TÉCNICO</span></div>
+    <div class="ticket-body">
+      <dl>
+        <dt>Solicitante</dt><dd>Jefatura de Soporte Técnico</dd>
+        <dt>Pasante 1</dt><dd><code>carla</code> — va a instalar y desinstalar programas en los equipos que arregla</dd>
+        <dt>Pasante 2</dt><dd><code>bruno</code> — solo atiende el mostrador, no debería poder instalar nada</dd>
+      </dl>
+      <div class="desc">
+        <strong>Descripción:</strong> "Carla necesita poder instalar programas para hacer su trabajo. Bruno no — si accidentalmente terminara con ese permiso, sería un problema de seguridad. Dales de alta a los dos, pero asegurate de que solo Carla quede con permiso de instalación. <em>Actualización:</em> a Carla le termina el contrato con el equipo de instalaciones — sacale el permiso, aunque su usuario siga activo."
+      </div>
+    </div>
+  </div>
+
+  <p>Pasos sugeridos (podés hacerlos en el orden que quieras):</p>
+
+  <div class="os-columns">
+    <div class="os-block win">
+      <div class="os-title"><span class="chip">Windows</span> Símbolo del sistema</div>
+      <ol class="checklist" id="checklist-win3">
+        <li data-step="0" class="active"><span class="num">1.</span> Crear el usuario <code>carla</code></li>
+        <li data-step="1" class="pending"><span class="num">2.</span> Crear el usuario <code>bruno</code></li>
+        <li data-step="2" class="pending"><span class="num">3.</span> Agregar <code>carla</code> al grupo <code>Administradores</code></li>
+        <li data-step="3" class="pending"><span class="num">4.</span> Verificar que <code>carla</code> quedó en <code>Administradores</code></li>
+        <li data-step="4" class="pending"><span class="num">5.</span> Verificar que <code>bruno</code> NO quedó en <code>Administradores</code></li>
+        <li data-step="5" class="pending"><span class="num">6.</span> Sacarle a <code>carla</code> el permiso de instalar (quitarla de <code>Administradores</code>)</li>
+      </ol>
+      <div class="terminal">
+        <div class="chrome"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="label">C:\Windows\System32\cmd.exe</div></div>
+        <div class="screen" id="screen-win3"><div class="line">Microsoft Windows [Simulador educativo]</div><div class="line">Escribí un comando y presioná Enter.</div></div>
+        <div class="inputline">
+          <span class="prompt" id="prompt-win3">C:\Users\docente&gt;</span>
+          <input class="cmdinput" id="input-win3" autocomplete="off" spellcheck="false">
+          <button class="runbtn" onclick="runCommand('win3')">Enter ⏎</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="os-block lin">
+      <div class="os-title"><span class="chip">Linux</span> Terminal bash</div>
+      <ol class="checklist" id="checklist-lin3">
+        <li data-step="0" class="active"><span class="num">1.</span> Crear el usuario <code>carla</code></li>
+        <li data-step="1" class="pending"><span class="num">2.</span> Crear el usuario <code>bruno</code></li>
+        <li data-step="2" class="pending"><span class="num">3.</span> Agregar <code>carla</code> al grupo <code>sudo</code></li>
+        <li data-step="3" class="pending"><span class="num">4.</span> Verificar que <code>carla</code> quedó en <code>sudo</code></li>
+        <li data-step="4" class="pending"><span class="num">5.</span> Verificar que <code>bruno</code> NO quedó en <code>sudo</code></li>
+        <li data-step="5" class="pending"><span class="num">6.</span> Sacarle a <code>carla</code> el permiso de instalar (quitarla de <code>sudo</code>)</li>
+      </ol>
+      <div class="terminal">
+        <div class="chrome"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="label">bash — simulador</div></div>
+        <div class="screen" id="screen-lin3"><div class="line">Linux simulado (bash) — escribí un comando y presioná Enter.</div></div>
+        <div class="inputline">
+          <span class="prompt" id="prompt-lin3">docente@liceo:~$</span>
+          <input class="cmdinput" id="input-lin3" autocomplete="off" spellcheck="false">
+          <button class="runbtn" onclick="runCommand('lin3')">Enter ⏎</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <details class="hint">
+    <summary>Necesito un empujón (no da el comando exacto, solo pistas)</summary>
+    <div class="hint-body">
+      <code>Windows — crear usuario: net user &lt;nombre&gt; &lt;clave&gt; /add</code>
+      <code>Windows — sumar al grupo de administradores: net localgroup Administradores &lt;nombre&gt; /add</code>
+      <code>Windows — ver el grupo: net localgroup Administradores</code>
+      <code>Windows — ver los datos de un usuario puntual: net user &lt;nombre&gt;</code>
+      <code>Windows — sacar el permiso de instalar: net localgroup Administradores &lt;nombre&gt; /delete</code>
+      <code>Linux — crear usuario: useradd &lt;nombre&gt;</code>
+      <code>Linux — sumar al grupo sudo: usermod -aG sudo &lt;nombre&gt;</code>
+      <code>Linux — ver los grupos de un usuario: groups &lt;nombre&gt;</code>
+      <code>Linux — sacar el permiso de instalar: deluser &lt;nombre&gt; sudo</code>
+    </div>
+  </details>
+</section>
+
+<section id="calificacion">
+  <div class="section-head"><span class="section-num">08</span><h2>Tu calificación</h2></div>
+  <p>Se arma sola con lo que completaste arriba. Cada parte vale una porción del total, sobre 10 puntos.</p>
+
+  <div class="score-list" id="scoreList">
+    <div class="score-row"><span>Tabla para completar (sección 03)</span><span class="pts" id="score-tabla">— / 2</span></div>
+    <div class="score-row"><span>Simulador guiado, Windows + Linux (sección 05)</span><span class="pts" id="score-sim">— / 3</span></div>
+    <div class="score-row"><span>Caso AgroNorte, Windows + Linux (sección 06)</span><span class="pts" id="score-caso">— / 3</span></div>
+    <div class="score-row"><span>Permiso de instalar, Windows + Linux (sección 07)</span><span class="pts" id="score-instalar">— / 2</span></div>
+  </div>
+  <div class="score-total"><span>Nota final</span><span id="score-final">— / 10</span></div>
+
+  <div class="btn-row">
+    <button class="btn ghost" onclick="renderScoreboard()">Actualizar mi avance</button>
+    <button class="btn" onclick="downloadGrade()">Descargar nota (.txt)</button>
+  </div>
+  <div class="score-warn" id="scoreWarn"></div>
+</section>
+
+<footer>Profesor Bruno Silva</footer>
+
+<script>
+/* ---------- estado ---------- */
+function freshState(os){
+  if(os==='win'){
+    return {
+      users:{ 'Administrador':{groups:['Administradores']}, 'docente':{groups:['Usuarios']} },
+      groups:{ 'Administradores':['Administrador'], 'Usuarios':['docente'] },
+      files:{ 'notas.txt':{ grants:{} } }
+    };
+  } else {
+    return {
+      users:{ 'root':{groups:['root']}, 'docente':{groups:['users']} },
+      groups:{ 'root':['root'], 'users':['docente'], 'sudo':[] },
+      files:{ 'notas.txt':{ owner:'docente', group:'users', mode:'644' } }
+    };
+  }
+}
+function freshStateCase(os){
+  if(os==='win2'){
+    return {
+      users:{ 'Administrador':{groups:['Administradores']}, 'docente':{groups:['Usuarios']}, 'hector':{groups:['Usuarios']} },
+      groups:{ 'Administradores':['Administrador'], 'Usuarios':['docente','hector'] },
+      files:{ 'balance.txt':{ grants:{} } }
+    };
+  } else {
+    return {
+      users:{ 'root':{groups:['root']}, 'docente':{groups:['users']}, 'hector':{groups:['users']} },
+      groups:{ 'root':['root'], 'users':['docente','hector'], 'sudo':[] },
+      files:{ 'balance.txt':{ owner:'docente', group:'users', mode:'644' } }
+    };
+  }
+}
+function freshStateInstall(os){
+  if(os==='win3'){
+    return {
+      users:{ 'administrador':{groups:['administradores']}, 'docente':{groups:['usuarios']} },
+      groups:{ 'administradores':['administrador'], 'usuarios':['docente'] }
+    };
+  } else {
+    return {
+      users:{ 'root':{groups:['root']}, 'docente':{groups:['users']} },
+      groups:{ 'root':['root'], 'users':['docente'], 'sudo':[] }
+    };
+  }
+}
+const state = { win: freshState('win'), lin: freshState('lin'), win2: freshStateCase('win2'), lin2: freshStateCase('lin2'), win3: freshStateInstall('win3'), lin3: freshStateInstall('lin3') };
+const progress = { win:0, lin:0, win2:0, lin2:0, win3:0, lin3:0 };
+
+/* ---------- helpers de salida ---------- */
+function printLine(os, text, cls){
+  const screen = document.getElementById('screen-'+os);
+  const div = document.createElement('div');
+  div.className = 'line' + (cls ? ' '+cls : '');
+  div.textContent = text;
+  screen.appendChild(div);
+  screen.scrollTop = screen.scrollHeight;
+}
+function printCmdEcho(os, promptText, cmd){
+  const screen = document.getElementById('screen-'+os);
+  const div = document.createElement('div');
+  div.className = 'line cmd';
+  div.textContent = promptText + ' ' + cmd;
+  screen.appendChild(div);
+  screen.scrollTop = screen.scrollHeight;
+}
+
+/* ---------- motor windows ---------- */
+function execWindows(raw){
+  const cmd = raw.trim();
+  const low = cmd.toLowerCase();
+  const st = state.win;
+  let milestone = null;
+
+  if(low === 'whoami'){
+    return {lines:['docente'], ok:true};
+  }
+  if(low === 'cls'){
+    document.getElementById('screen-win').innerHTML = '';
+    return {lines:[], ok:true, silent:true};
+  }
+  if(low === 'dir'){
+    return {lines:Object.keys(st.files).join('   ')||'(vacío)', ok:true};
+  }
+
+  // net user <name> <pass> /add   |  net user <name> /add
+  let m = low.match(/^net\s+user\s+(\S+)(?:\s+\S+)?\s+\/add$/);
+  if(m){
+    const name = m[1];
+    if(st.users[name]) return {lines:['El error 2224 se ha producido: La cuenta ya existe.'], ok:false};
+    st.users[name] = {groups:['Usuarios']};
+    st.groups['Usuarios'].push(name);
+    if(name==='alumno' && progress.win===0) milestone=0;
+    return {lines:['El comando se completó correctamente.'], ok:true, milestone};
+  }
+  // net user <name> /delete
+  m = low.match(/^net\s+user\s+(\S+)\s+\/delete$/);
+  if(m){
+    const name = m[1];
+    if(!st.users[name]) return {lines:['El error 2221 se ha producido: El nombre de la cuenta de usuario no se ha encontrado.'], ok:false};
+    (st.users[name].groups||[]).forEach(g=>{ st.groups[g]=(st.groups[g]||[]).filter(u=>u!==name); });
+    delete st.users[name];
+    if(name==='alumno' && progress.win===4) milestone=4;
+    return {lines:['El comando se completó correctamente.'], ok:true, milestone};
+  }
+  // net user <name>
+  m = low.match(/^net\s+user\s+(\S+)$/);
+  if(m){
+    const name = m[1];
+    if(!st.users[name]) return {lines:['El nombre de usuario no se pudo encontrar.'], ok:false};
+    return {lines:['Nombre de usuario   '+name, 'Grupos locales      *'+ (st.users[name].groups||[]).join('   *')], ok:true};
+  }
+  // net localgroup <group> /add
+  m = low.match(/^net\s+localgroup\s+(\S+)\s+\/add$/);
+  if(m){
+    const g = m[1];
+    if(st.groups[g]) return {lines:['El error 2223 se ha producido: El nombre del grupo ya existe.'], ok:false};
+    st.groups[g] = [];
+    if(g==='clase' && progress.win===1) milestone=1;
+    return {lines:['El comando se completó correctamente.'], ok:true, milestone};
+  }
+  // net localgroup <group> /delete
+  m = low.match(/^net\s+localgroup\s+(\S+)\s+\/delete$/);
+  if(m){
+    const g = m[1];
+    if(!st.groups[g]) return {lines:['El nombre del grupo no se pudo encontrar.'], ok:false};
+    delete st.groups[g];
+    return {lines:['El comando se completó correctamente.'], ok:true};
+  }
+  // net localgroup <group> <user> /add
+  m = low.match(/^net\s+localgroup\s+(\S+)\s+(\S+)\s+\/add$/);
+  if(m){
+    const g=m[1], u=m[2];
+    if(!st.groups[g]) return {lines:['El nombre del grupo no se pudo encontrar.'], ok:false};
+    if(!st.users[u]) return {lines:['El nombre de usuario no se pudo encontrar.'], ok:false};
+    if(!st.groups[g].includes(u)) st.groups[g].push(u);
+    if(!st.users[u].groups.includes(g)) st.users[u].groups.push(g);
+    if(g==='clase' && u==='alumno' && progress.win===2) milestone=2;
+    return {lines:['El comando se completó correctamente.'], ok:true, milestone};
+  }
+  // net localgroup <group>
+  m = low.match(/^net\s+localgroup\s+(\S+)$/);
+  if(m){
+    const g = m[1];
+    if(!st.groups[g]) return {lines:['El nombre del grupo no se pudo encontrar.'], ok:false};
+    const res = {lines:['Nombre de alias    '+g, 'Miembros', '-------------------------------------------------------------------------', ...(st.groups[g].length?st.groups[g]:['(sin miembros)']), 'El comando se completó correctamente.'], ok:true};
+    if(g==='clase' && st.groups[g].includes('alumno') && progress.win===3) res.milestone=3;
+    return res;
+  }
+  if(low === 'net localgroup'){
+    return {lines:Object.keys(st.groups).map(g=>'*'+g), ok:true};
+  }
+  if(low === 'net user'){
+    return {lines:Object.keys(st.users), ok:true};
+  }
+  // icacls <file>
+  m = low.match(/^icacls\s+(\S+)$/);
+  if(m){
+    const f = m[1];
+    if(!st.files[f]) return {lines:[f+': No se pudo encontrar el archivo.'], ok:false};
+    const grants = st.files[f].grants;
+    const lines = Object.keys(grants).length ? Object.entries(grants).map(([u,p])=>f+' '+u+':('+p+')') : [f+' docente:(F)  (dueño por defecto)'];
+    return {lines, ok:true};
+  }
+  // icacls <file> /grant <user>:(F|R|RW)
+  m = low.match(/^icacls\s+(\S+)\s+\/grant\s+(\S+):\(?(f|r,w|rw|r)\)?$/);
+  if(m){
+    const f=m[1], u=m[2];
+    const perm = m[3].replace(',','').toUpperCase();
+    if(!st.files[f]) return {lines:[f+': No se pudo encontrar el archivo.'], ok:false};
+    st.files[f].grants[u] = perm;
+    if(f==='notas.txt' && u==='docente' && perm==='F' && progress.win===5) milestone=5;
+    return {lines:['Se procesó correctamente el archivo: '+f], ok:true, milestone};
+  }
+
+  return {lines:['\''+cmd.split(' ')[0]+'\' no se reconoce como un comando interno o externo,', 'programa o archivo por lotes ejecutable.'], ok:false};
+}
+
+/* ---------- motor linux ---------- */
+function execLinux(raw){
+  const cmd = raw.trim();
+  const low = cmd.replace(/^sudo\s+/,'').toLowerCase();
+  const st = state.lin;
+  let milestone = null;
+
+  if(low === 'whoami'){ return {lines:['docente'], ok:true}; }
+  if(low === 'clear'){ document.getElementById('screen-lin').innerHTML=''; return {lines:[], ok:true, silent:true}; }
+  if(low === 'ls'){ return {lines:[Object.keys(st.files).join('  ')], ok:true}; }
+  if(low === 'groups' || low === 'groups docente'){ return {lines:[st.users['docente'].groups.join(' ')], ok:true}; }
+
+  // useradd <name>
+  let m = low.match(/^useradd\s+(\S+)$/);
+  if(m){
+    const name = m[1];
+    if(st.users[name]) return {lines:["useradd: user '"+name+"' already exists"], ok:false};
+    st.users[name] = {groups:['users']};
+    st.groups['users'].push(name);
+    if(name==='alumno' && progress.lin===0) milestone=0;
+    return {lines:[], ok:true, milestone};
+  }
+  // userdel <name>
+  m = low.match(/^userdel\s+(\S+)$/);
+  if(m){
+    const name = m[1];
+    if(!st.users[name]) return {lines:["userdel: user '"+name+"' does not exist"], ok:false};
+    (st.users[name].groups||[]).forEach(g=>{ st.groups[g]=(st.groups[g]||[]).filter(u=>u!==name); });
+    delete st.users[name];
+    if(name==='alumno' && progress.lin===4) milestone=4;
+    return {lines:[], ok:true, milestone};
+  }
+  // groupadd <group>
+  m = low.match(/^groupadd\s+(\S+)$/);
+  if(m){
+    const g = m[1];
+    if(st.groups[g]) return {lines:["groupadd: group '"+g+"' already exists"], ok:false};
+    st.groups[g] = [];
+    if(g==='clase' && progress.lin===1) milestone=1;
+    return {lines:[], ok:true, milestone};
+  }
+  // groupdel <group>
+  m = low.match(/^groupdel\s+(\S+)$/);
+  if(m){
+    const g = m[1];
+    if(!st.groups[g]) return {lines:["groupdel: group '"+g+"' does not exist"], ok:false};
+    delete st.groups[g];
+    return {lines:[], ok:true};
+  }
+  // usermod -aG <group> <name>
+  m = low.match(/^usermod\s+-ag\s+(\S+)\s+(\S+)$/);
+  if(m){
+    const g=m[1], u=m[2];
+    if(!st.groups[g]) return {lines:["usermod: group '"+g+"' does not exist"], ok:false};
+    if(!st.users[u]) return {lines:["usermod: user '"+u+"' does not exist"], ok:false};
+    if(!st.groups[g].includes(u)) st.groups[g].push(u);
+    if(!st.users[u].groups.includes(g)) st.users[u].groups.push(g);
+    if(g==='clase' && u==='alumno' && progress.lin===2) milestone=2;
+    return {lines:[], ok:true, milestone};
+  }
+  // getent group <group>
+  m = low.match(/^getent\s+group\s+(\S+)$/);
+  if(m){
+    const g = m[1];
+    if(!st.groups[g]) return {lines:[], ok:false};
+    const res = {lines:[g+':x:1000:'+st.groups[g].join(',')], ok:true};
+    if(st.groups[g].includes('alumno') && progress.lin===3) res.milestone=3;
+    return res;
+  }
+  // groups <user>
+  m = low.match(/^groups\s+(\S+)$/);
+  if(m){
+    const u = m[1];
+    if(!st.users[u]) return {lines:[u+': no such user'], ok:false};
+    const res = {lines:[u+' : '+st.users[u].groups.join(' ')], ok:true};
+    if(u==='alumno' && st.users[u].groups.includes('clase') && progress.lin===3) res.milestone=3;
+    return res;
+  }
+  // ls -l <file>
+  m = low.match(/^ls\s+-l\s+(\S+)$/);
+  if(m){
+    const f = m[1];
+    if(!st.files[f]) return {lines:['ls: cannot access \''+f+'\': No such file or directory'], ok:false};
+    const fi = st.files[f];
+    return {lines:['-rw-r-'+(fi.mode[2]>='4'?'r':'-')+'- 1 '+fi.owner+' '+fi.group+'  120 ago 28 10:00 '+f], ok:true};
+  }
+  // chmod g+rw <file> | chmod 664 <file> | chmod g+r <file> (solo lectura) | chmod 444 <file>
+  m = low.match(/^chmod\s+(g\+rw|664|g\+r|444)\s+(\S+)$/);
+  if(m){
+    const f = m[2];
+    const variant = m[1];
+    if(!st.files[f]) return {lines:['chmod: cannot access \''+f+'\': No such file or directory'], ok:false};
+    const isReadWrite = (variant==='g+rw' || variant==='664');
+    st.files[f].mode = isReadWrite ? '664' : '444';
+    if(isReadWrite && f==='notas.txt' && progress.lin===5) milestone=5;
+    return {lines:[], ok:true, milestone};
+  }
+  // chmod <otra cosa> <file> -> comando reconocido pero no cumple la consigna
+  m = low.match(/^chmod\s+(\S+)\s+(\S+)$/);
+  if(m){
+    const f = m[2];
+    if(!st.files[f]) return {lines:['chmod: cannot access \''+f+'\': No such file or directory'], ok:false};
+    return {lines:[], ok:true};
+  }
+
+  return {lines:[cmd.split(' ')[0]+': command not found'], ok:false};
+}
+
+/* ---------- motor windows (caso AgroNorte) ---------- */
+function execWindowsCase(raw){
+  const cmd = raw.trim();
+  const low = cmd.toLowerCase();
+  const st = state.win2;
+  let milestone = null;
+
+  if(low === 'whoami') return {lines:['docente'], ok:true};
+  if(low === 'cls'){ document.getElementById('screen-win2').innerHTML=''; return {lines:[], ok:true, silent:true}; }
+  if(low === 'dir') return {lines:[Object.keys(st.files).join('   ')||'(vacío)'], ok:true};
+
+  let m = low.match(/^net\s+user\s+(\S+)(?:\s+\S+)?\s+\/add$/);
+  if(m){
+    const name = m[1];
+    if(st.users[name]) return {lines:['El error 2224 se ha producido: La cuenta ya existe.'], ok:false};
+    st.users[name] = {groups:['Usuarios']};
+    st.groups['Usuarios'].push(name);
+    if(name==='valentina' && progress.win2===0) milestone=0;
+    return {lines:['El comando se completó correctamente.'], ok:true, milestone};
+  }
+  m = low.match(/^net\s+user\s+(\S+)\s+\/delete$/);
+  if(m){
+    const name = m[1];
+    if(!st.users[name]) return {lines:['El error 2221 se ha producido: El nombre de la cuenta de usuario no se ha encontrado.'], ok:false};
+    (st.users[name].groups||[]).forEach(g=>{ st.groups[g]=(st.groups[g]||[]).filter(u=>u!==name); });
+    delete st.users[name];
+    if(name==='hector' && progress.win2===5) milestone=5;
+    return {lines:['El comando se completó correctamente.'], ok:true, milestone};
+  }
+  m = low.match(/^net\s+user\s+(\S+)$/);
+  if(m){
+    const name = m[1];
+    if(!st.users[name]) return {lines:['El nombre de usuario no se pudo encontrar.'], ok:false};
+    return {lines:['Nombre de usuario   '+name, 'Grupos locales      *'+(st.users[name].groups||[]).join('   *')], ok:true};
+  }
+  m = low.match(/^net\s+localgroup\s+(\S+)\s+\/add$/);
+  if(m){
+    const g = m[1];
+    if(st.groups[g]) return {lines:['El error 2223 se ha producido: El nombre del grupo ya existe.'], ok:false};
+    st.groups[g] = [];
+    if(g==='contabilidad' && progress.win2===1) milestone=1;
+    return {lines:['El comando se completó correctamente.'], ok:true, milestone};
+  }
+  m = low.match(/^net\s+localgroup\s+(\S+)\s+(\S+)\s+\/add$/);
+  if(m){
+    const g=m[1], u=m[2];
+    if(!st.groups[g]) return {lines:['El nombre del grupo no se pudo encontrar.'], ok:false};
+    if(!st.users[u]) return {lines:['El nombre de usuario no se pudo encontrar.'], ok:false};
+    if(!st.groups[g].includes(u)) st.groups[g].push(u);
+    if(!st.users[u].groups.includes(g)) st.users[u].groups.push(g);
+    if(g==='contabilidad' && u==='valentina' && progress.win2===2) milestone=2;
+    return {lines:['El comando se completó correctamente.'], ok:true, milestone};
+  }
+  m = low.match(/^net\s+localgroup\s+(\S+)$/);
+  if(m){
+    const g = m[1];
+    if(!st.groups[g]) return {lines:['El nombre del grupo no se pudo encontrar.'], ok:false};
+    const res = {lines:['Nombre de alias    '+g, 'Miembros', '-------------------------------------------------------------------------', ...(st.groups[g].length?st.groups[g]:['(sin miembros)']), 'El comando se completó correctamente.'], ok:true};
+    if(g==='contabilidad' && st.groups[g].includes('valentina') && progress.win2===4) res.milestone=4;
+    return res;
+  }
+  if(low === 'net localgroup') return {lines:Object.keys(st.groups).map(g=>'*'+g), ok:true};
+  if(low === 'net user') return {lines:Object.keys(st.users), ok:true};
+
+  m = low.match(/^icacls\s+(\S+)$/);
+  if(m){
+    const f = m[1];
+    if(!st.files[f]) return {lines:[f+': No se pudo encontrar el archivo.'], ok:false};
+    const grants = st.files[f].grants;
+    const lines = Object.keys(grants).length ? Object.entries(grants).map(([u,p])=>f+' '+u+':('+p+')') : [f+' docente:(F)  (dueño por defecto)'];
+    return {lines, ok:true};
+  }
+  m = low.match(/^icacls\s+(\S+)\s+\/grant\s+(\S+):\(?(f|r,w|rw|r)\)?$/);
+  if(m){
+    const f=m[1], u=m[2], perm=m[3].replace(',','').toUpperCase();
+    if(!st.files[f]) return {lines:[f+': No se pudo encontrar el archivo.'], ok:false};
+    st.files[f].grants[u] = perm;
+    if(f==='balance.txt' && u==='contabilidad' && perm==='R' && progress.win2===3) milestone=3;
+    return {lines:['Se procesó correctamente el archivo: '+f], ok:true, milestone};
+  }
+
+  return {lines:['\''+cmd.split(' ')[0]+'\' no se reconoce como un comando interno o externo,', 'programa o archivo por lotes ejecutable.'], ok:false};
+}
+
+/* ---------- motor linux (caso AgroNorte) ---------- */
+function execLinuxCase(raw){
+  const cmd = raw.trim();
+  const low = cmd.replace(/^sudo\s+/,'').toLowerCase();
+  const st = state.lin2;
+  let milestone = null;
+
+  if(low === 'whoami') return {lines:['docente'], ok:true};
+  if(low === 'clear'){ document.getElementById('screen-lin2').innerHTML=''; return {lines:[], ok:true, silent:true}; }
+  if(low === 'ls') return {lines:[Object.keys(st.files).join('  ')], ok:true};
+  if(low === 'groups' || low === 'groups docente') return {lines:[st.users['docente'].groups.join(' ')], ok:true};
+
+  let m = low.match(/^useradd\s+(\S+)$/);
+  if(m){
+    const name = m[1];
+    if(st.users[name]) return {lines:["useradd: user '"+name+"' already exists"], ok:false};
+    st.users[name] = {groups:['users']};
+    st.groups['users'].push(name);
+    if(name==='valentina' && progress.lin2===0) milestone=0;
+    return {lines:[], ok:true, milestone};
+  }
+  m = low.match(/^userdel\s+(\S+)$/);
+  if(m){
+    const name = m[1];
+    if(!st.users[name]) return {lines:["userdel: user '"+name+"' does not exist"], ok:false};
+    (st.users[name].groups||[]).forEach(g=>{ st.groups[g]=(st.groups[g]||[]).filter(u=>u!==name); });
+    delete st.users[name];
+    if(name==='hector' && progress.lin2===5) milestone=5;
+    return {lines:[], ok:true, milestone};
+  }
+  m = low.match(/^groupadd\s+(\S+)$/);
+  if(m){
+    const g = m[1];
+    if(st.groups[g]) return {lines:["groupadd: group '"+g+"' already exists"], ok:false};
+    st.groups[g] = [];
+    if(g==='contabilidad' && progress.lin2===1) milestone=1;
+    return {lines:[], ok:true, milestone};
+  }
+  m = low.match(/^usermod\s+-ag\s+(\S+)\s+(\S+)$/);
+  if(m){
+    const g=m[1], u=m[2];
+    if(!st.groups[g]) return {lines:["usermod: group '"+g+"' does not exist"], ok:false};
+    if(!st.users[u]) return {lines:["usermod: user '"+u+"' does not exist"], ok:false};
+    if(!st.groups[g].includes(u)) st.groups[g].push(u);
+    if(!st.users[u].groups.includes(g)) st.users[u].groups.push(g);
+    if(g==='contabilidad' && u==='valentina' && progress.lin2===2) milestone=2;
+    return {lines:[], ok:true, milestone};
+  }
+  m = low.match(/^getent\s+group\s+(\S+)$/);
+  if(m){
+    const g = m[1];
+    if(!st.groups[g]) return {lines:[], ok:false};
+    const res = {lines:[g+':x:1000:'+st.groups[g].join(',')], ok:true};
+    if(st.groups[g].includes('valentina') && progress.lin2===4) res.milestone=4;
+    return res;
+  }
+  m = low.match(/^groups\s+(\S+)$/);
+  if(m){
+    const u = m[1];
+    if(!st.users[u]) return {lines:[u+': no such user'], ok:false};
+    const res = {lines:[u+' : '+st.users[u].groups.join(' ')], ok:true};
+    if(u==='valentina' && st.users[u].groups.includes('contabilidad') && progress.lin2===4) res.milestone=4;
+    return res;
+  }
+  m = low.match(/^ls\s+-l\s+(\S+)$/);
+  if(m){
+    const f = m[1];
+    if(!st.files[f]) return {lines:['ls: cannot access \''+f+'\': No such file or directory'], ok:false};
+    const fi = st.files[f];
+    return {lines:['-rw-r'+(fi.mode[1]>='6'?'w':'-')+'-r-- 1 '+fi.owner+' '+fi.group+'  120 ago 28 10:00 '+f], ok:true};
+  }
+  m = low.match(/^chmod\s+(g\+rw|664|g\+r|444)\s+(\S+)$/);
+  if(m){
+    const f = m[2];
+    const variant = m[1];
+    if(!st.files[f]) return {lines:['chmod: cannot access \''+f+'\': No such file or directory'], ok:false};
+    const isReadWrite = (variant==='g+rw' || variant==='664');
+    st.files[f].mode = isReadWrite ? '664' : '444';
+    if(isReadWrite && f==='balance.txt' && progress.lin2===3) milestone=3;
+    return {lines:[], ok:true, milestone};
+  }
+  m = low.match(/^chmod\s+(\S+)\s+(\S+)$/);
+  if(m){
+    const f = m[2];
+    if(!st.files[f]) return {lines:['chmod: cannot access \''+f+'\': No such file or directory'], ok:false};
+    return {lines:[], ok:true};
+  }
+
+  return {lines:[cmd.split(' ')[0]+': command not found'], ok:false};
+}
+
+/* ---------- motor windows (permiso de instalar) ---------- */
+function execWindowsInstall(raw){
+  const cmd = raw.trim();
+  const low = cmd.toLowerCase();
+  const st = state.win3;
+  let milestone = null;
+
+  if(low === 'whoami') return {lines:['docente'], ok:true};
+  if(low === 'cls'){ document.getElementById('screen-win3').innerHTML=''; return {lines:[], ok:true, silent:true}; }
+
+  let m = low.match(/^net\s+user\s+(\S+)(?:\s+\S+)?\s+\/add$/);
+  if(m){
+    const name = m[1];
+    if(st.users[name]) return {lines:['El error 2224 se ha producido: La cuenta ya existe.'], ok:false};
+    st.users[name] = {groups:['usuarios']};
+    st.groups['usuarios'].push(name);
+    if(name==='carla' && progress.win3===0) milestone=0;
+    if(name==='bruno' && progress.win3===1) milestone=1;
+    return {lines:['El comando se completó correctamente.'], ok:true, milestone};
+  }
+  m = low.match(/^net\s+user\s+(\S+)$/);
+  if(m){
+    const name = m[1];
+    if(!st.users[name]) return {lines:['El nombre de usuario no se pudo encontrar.'], ok:false};
+    const grupos = st.users[name].groups||[];
+    const res = {lines:['Nombre de usuario   '+name, 'Grupos locales      *'+grupos.join('   *')], ok:true};
+    if(name==='bruno' && !grupos.includes('administradores') && progress.win3===4) res.milestone=4;
+    return res;
+  }
+  m = low.match(/^net\s+localgroup\s+(\S+)\s+(\S+)\s+\/add$/);
+  if(m){
+    const g=m[1], u=m[2];
+    if(!st.groups[g]) return {lines:['El nombre del grupo no se pudo encontrar.'], ok:false};
+    if(!st.users[u]) return {lines:['El nombre de usuario no se pudo encontrar.'], ok:false};
+    if(!st.groups[g].includes(u)) st.groups[g].push(u);
+    if(!st.users[u].groups.includes(g)) st.users[u].groups.push(g);
+    if(g==='administradores' && u==='carla' && progress.win3===2) milestone=2;
+    return {lines:['El comando se completó correctamente.'], ok:true, milestone};
+  }
+  m = low.match(/^net\s+localgroup\s+(\S+)\s+(\S+)\s+\/delete$/);
+  if(m){
+    const g=m[1], u=m[2];
+    if(!st.groups[g]) return {lines:['El nombre del grupo no se pudo encontrar.'], ok:false};
+    if(!st.users[u]) return {lines:['El nombre de usuario no se pudo encontrar.'], ok:false};
+    if(!st.groups[g].includes(u)) return {lines:['El miembro especificado no se ha encontrado en el grupo local.'], ok:false};
+    st.groups[g] = st.groups[g].filter(x=>x!==u);
+    st.users[u].groups = st.users[u].groups.filter(x=>x!==g);
+    if(g==='administradores' && u==='carla' && progress.win3===5) milestone=5;
+    return {lines:['El comando se completó correctamente.'], ok:true, milestone};
+  }
+  m = low.match(/^net\s+localgroup\s+(\S+)$/);
+  if(m){
+    const g = m[1];
+    if(!st.groups[g]) return {lines:['El nombre del grupo no se pudo encontrar.'], ok:false};
+    const res = {lines:['Nombre de alias    '+g, 'Miembros', '-------------------------------------------------------------------------', ...(st.groups[g].length?st.groups[g]:['(sin miembros)']), 'El comando se completó correctamente.'], ok:true};
+    if(g==='administradores' && st.groups[g].includes('carla') && progress.win3===3) res.milestone=3;
+    return res;
+  }
+  if(low === 'net localgroup') return {lines:Object.keys(st.groups).map(g=>'*'+g), ok:true};
+  if(low === 'net user') return {lines:Object.keys(st.users), ok:true};
+
+  return {lines:['\''+cmd.split(' ')[0]+'\' no se reconoce como un comando interno o externo,', 'programa o archivo por lotes ejecutable.'], ok:false};
+}
+
+/* ---------- motor linux (permiso de instalar) ---------- */
+function execLinuxInstall(raw){
+  const cmd = raw.trim();
+  const low = cmd.replace(/^sudo\s+/,'').toLowerCase();
+  const st = state.lin3;
+  let milestone = null;
+
+  if(low === 'whoami') return {lines:['docente'], ok:true};
+  if(low === 'clear'){ document.getElementById('screen-lin3').innerHTML=''; return {lines:[], ok:true, silent:true}; }
+
+  let m = low.match(/^useradd\s+(\S+)$/);
+  if(m){
+    const name = m[1];
+    if(st.users[name]) return {lines:["useradd: user '"+name+"' already exists"], ok:false};
+    st.users[name] = {groups:['users']};
+    st.groups['users'].push(name);
+    if(name==='carla' && progress.lin3===0) milestone=0;
+    if(name==='bruno' && progress.lin3===1) milestone=1;
+    return {lines:[], ok:true, milestone};
+  }
+  m = low.match(/^usermod\s+-ag\s+(\S+)\s+(\S+)$/);
+  if(m){
+    const g=m[1], u=m[2];
+    if(!st.groups[g]) return {lines:["usermod: group '"+g+"' does not exist"], ok:false};
+    if(!st.users[u]) return {lines:["usermod: user '"+u+"' does not exist"], ok:false};
+    if(!st.groups[g].includes(u)) st.groups[g].push(u);
+    if(!st.users[u].groups.includes(g)) st.users[u].groups.push(g);
+    if(g==='sudo' && u==='carla' && progress.lin3===2) milestone=2;
+    return {lines:[], ok:true, milestone};
+  }
+  m = low.match(/^(?:deluser\s+(\S+)\s+(\S+)|gpasswd\s+-d\s+(\S+)\s+(\S+))$/);
+  if(m){
+    const u = m[1]||m[3], g = m[2]||m[4];
+    if(!st.groups[g]) return {lines:["deluser: The group '"+g+"' does not exist."], ok:false};
+    if(!st.users[u]) return {lines:["deluser: The user '"+u+"' does not exist."], ok:false};
+    if(!st.groups[g].includes(u)) return {lines:["deluser: The user '"+u+"' is not a member of '"+g+"'."], ok:false};
+    st.groups[g] = st.groups[g].filter(x=>x!==u);
+    st.users[u].groups = st.users[u].groups.filter(x=>x!==g);
+    if(g==='sudo' && u==='carla' && progress.lin3===5) milestone=5;
+    return {lines:["Removing user '"+u+"' from group '"+g+"' ..."], ok:true, milestone};
+  }
+  m = low.match(/^getent\s+group\s+(\S+)$/);
+  if(m){
+    const g = m[1];
+    if(!st.groups[g]) return {lines:[], ok:false};
+    const res = {lines:[g+':x:1000:'+st.groups[g].join(',')], ok:true};
+    if(g==='sudo' && st.groups[g].includes('carla') && progress.lin3===3) res.milestone=3;
+    return res;
+  }
+  m = low.match(/^groups\s+(\S+)$/);
+  if(m){
+    const u = m[1];
+    if(!st.users[u]) return {lines:[u+': no such user'], ok:false};
+    const grupos = st.users[u].groups;
+    const res = {lines:[u+' : '+grupos.join(' ')], ok:true};
+    if(u==='carla' && grupos.includes('sudo') && progress.lin3===3) res.milestone=3;
+    if(u==='bruno' && !grupos.includes('sudo') && progress.lin3===4) res.milestone=4;
+    return res;
+  }
+
+  return {lines:[cmd.split(' ')[0]+': command not found'], ok:false};
+}
+
+/* ---------- checklist ---------- */
+function markMilestone(os, idx){
+  progress[os] = idx+1;
+  const list = document.getElementById('checklist-'+os);
+  const items = list.querySelectorAll('li');
+  items.forEach(li=>{
+    const step = parseInt(li.dataset.step,10);
+    li.classList.remove('active','pending','done');
+    if(step < progress[os]) li.classList.add('done');
+    else if(step === progress[os]) li.classList.add('active');
+    else li.classList.add('pending');
+  });
+}
+
+/* ---------- run ---------- */
+function runCommand(os){
+  const input = document.getElementById('input-'+os);
+  const cmd = input.value;
+  if(!cmd.trim()) return;
+  const promptText = document.getElementById('prompt-'+os).textContent;
+  printCmdEcho(os, promptText, cmd);
+  let result;
+  if(os==='win') result = execWindows(cmd);
+  else if(os==='lin') result = execLinux(cmd);
+  else if(os==='win2') result = execWindowsCase(cmd);
+  else if(os==='lin2') result = execLinuxCase(cmd);
+  else if(os==='win3') result = execWindowsInstall(cmd);
+  else result = execLinuxInstall(cmd);
+  if(!result.silent){
+    if(result.lines && result.lines.length){
+      result.lines.forEach(l=>printLine(os, l, result.ok?'':'err'));
+    }
+    if(result.ok && typeof result.milestone === 'number'){
+      printLine(os, '✓ Paso completado.', 'ok');
+    }
+  }
+  if(typeof result.milestone === 'number'){
+    markMilestone(os, result.milestone);
+  }
+  input.value = '';
+}
+['win','lin','win2','lin2','win3','lin3'].forEach(os=>{
+  document.getElementById('input-'+os).addEventListener('keydown', e=>{
+    if(e.key==='Enter') runCommand(os);
+  });
+});
+
+/* ---------- tabla para completar ---------- */
+function checkFillTable(){
+  const table = document.getElementById('fillTable');
+  const rows = table.querySelectorAll('tr[data-w]');
+  let correct = 0, total = 0;
+  rows.forEach(row=>{
+    const expectedW = row.dataset.w.trim().toLowerCase();
+    const expectedL = row.dataset.l.trim().toLowerCase();
+    row.querySelectorAll('input').forEach(inp=>{
+      total++;
+      const expected = inp.dataset.ans === 'w' ? expectedW : expectedL;
+      const given = inp.value.trim().toLowerCase().replace(/\s+/g,' ');
+      if(given === expected){
+        inp.classList.remove('bad'); inp.classList.add('ok'); correct++;
+      } else {
+        inp.classList.remove('ok'); inp.classList.add('bad');
+      }
+    });
+  });
+  document.getElementById('fillFeedback').textContent = correct+' / '+total+' correctas';
+}
+function resetFillTable(){
+  document.querySelectorAll('#fillTable input').forEach(inp=>{
+    inp.classList.remove('ok','bad');
+  });
+  document.getElementById('fillFeedback').textContent = '';
+}
+
+/* ---------- calificación ---------- */
+function computeScores(){
+  const table = document.getElementById('fillTable');
+  const rows = table.querySelectorAll('tr[data-w]');
+  let correct = 0, total = 0;
+  rows.forEach(row=>{
+    const expectedW = row.dataset.w.trim().toLowerCase();
+    const expectedL = row.dataset.l.trim().toLowerCase();
+    row.querySelectorAll('input').forEach(inp=>{
+      total++;
+      const expected = inp.dataset.ans === 'w' ? expectedW : expectedL;
+      const given = inp.value.trim().toLowerCase().replace(/\s+/g,' ');
+      if(given === expected) correct++;
+    });
+  });
+  const tablaScore = total ? (correct/total)*2 : 0;
+  const simScore = ((progress.win/6) + (progress.lin/6)) / 2 * 3;
+  const casoScore = ((progress.win2/6) + (progress.lin2/6)) / 2 * 3;
+  const instalarScore = ((progress.win3/6) + (progress.lin3/6)) / 2 * 2;
+  const total10 = tablaScore + simScore + casoScore + instalarScore;
+  return {tablaScore, simScore, casoScore, instalarScore, total10};
+}
+
+function renderScoreboard(){
+  const s = computeScores();
+  document.getElementById('score-tabla').textContent = s.tablaScore.toFixed(1)+' / 2';
+  document.getElementById('score-sim').textContent = s.simScore.toFixed(1)+' / 3';
+  document.getElementById('score-caso').textContent = s.casoScore.toFixed(1)+' / 3';
+  document.getElementById('score-instalar').textContent = s.instalarScore.toFixed(1)+' / 2';
+  document.getElementById('score-final').textContent = s.total10.toFixed(1)+' / 10';
+  return s;
+}
+
+function downloadGrade(){
+  const name = document.getElementById('studentName').value.trim();
+  const warn = document.getElementById('scoreWarn');
+  if(!name){
+    warn.textContent = 'Escribí tu nombre arriba (al principio de la página) antes de descargar.';
+    document.getElementById('studentName').focus();
+    return;
+  }
+  warn.textContent = '';
+  const s = renderScoreboard();
+  const fecha = new Date().toLocaleDateString('es-UY');
+  const contenido =
+`Nombre: ${name}
+Actividad: Usuarios, grupos y permisos — Windows & Linux
+Fecha: ${fecha}
+
+Detalle:
+- Tabla para completar: ${s.tablaScore.toFixed(1)} / 2
+- Simulador guiado (Windows + Linux): ${s.simScore.toFixed(1)} / 3
+- Caso práctico AgroNorte (Windows + Linux): ${s.casoScore.toFixed(1)} / 3
+- Permiso de instalar (Windows + Linux): ${s.instalarScore.toFixed(1)} / 2
+
+NOTA FINAL: ${s.total10.toFixed(1)} / 10
+`;
+  const blob = new Blob([contenido], {type:'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const slug = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'') || 'alumno';
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'nota_'+slug+'.txt';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+</script>
+</body>
+</html>
